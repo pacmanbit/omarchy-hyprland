@@ -14,17 +14,23 @@ if [[ -n "$BACKUP_ROOT" && -d "$BACKUP_ROOT" ]]; then
 fi
 
 # 2. Ensure OMARCHY_PATH and ~/.local/bin are exported in ~/.bashrc and ~/.zshrc (if present)
+if [[ -d "/usr/share/omarchy" ]]; then
+  RESOLVED_OMARCHY_PATH="/usr/share/omarchy"
+else
+  RESOLVED_OMARCHY_PATH="\$HOME/.local/share/omarchy"
+fi
+
 append_env_block() {
   local rc_file="$1"
   [[ -f "$rc_file" ]] || return 0
   if grep -q "# >>> omarchy-hyprland >>>" "$rc_file" 2>/dev/null; then
     return 0
   fi
-  cat >> "$rc_file" <<'EOF'
+  cat >> "$rc_file" <<EOF
 
 # >>> omarchy-hyprland >>>
-export OMARCHY_PATH="$HOME/.local/share/omarchy"
-export PATH="$HOME/.local/bin:$OMARCHY_PATH/bin:$PATH"
+export OMARCHY_PATH="$RESOLVED_OMARCHY_PATH"
+export PATH="\$HOME/.local/bin:\$PATH"
 # <<< omarchy-hyprland <<<
 EOF
   info "Added OMARCHY_PATH and PATH to $rc_file"
@@ -35,8 +41,13 @@ append_env_block "$HOME/.bashrc"
 [[ -f "$HOME/.zshrc" ]] && append_env_block "$HOME/.zshrc"
 
 # 3. Export for current process
-export OMARCHY_PATH="$HOME/.local/share/omarchy"
-export PATH="$HOME/.local/bin:$OMARCHY_PATH/bin:$PATH"
+if [[ -d "/usr/share/omarchy" ]]; then
+  export OMARCHY_PATH="/usr/share/omarchy"
+  export PATH="$HOME/.local/bin:$PATH"
+else
+  export OMARCHY_PATH="$HOME/.local/share/omarchy"
+  export PATH="$HOME/.local/bin:$OMARCHY_PATH/bin:$PATH"
+fi
 
 # 4. Mark first-run done so Omarchy doesn't trigger ISO provisioning prompts
 mkdir -p "$HOME/.local/state/omarchy/done"

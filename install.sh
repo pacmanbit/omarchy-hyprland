@@ -187,21 +187,31 @@ if (( KEEP_INPUT )) && [[ -f "$HOME/.config/hypr/input.lua" ]]; then
 fi
 
 # 3. Install Omarchy user-space runtime (~/.local/share/omarchy + ~/.local/bin/omarchy*)
-info "Installing Omarchy runtime to ~/.local/share/omarchy..."
-mkdir -p "$HOME/.local/share/omarchy" "$HOME/.local/bin"
-rsync -a --delete "$REPO_DIR/runtime/share/omarchy/" "$HOME/.local/share/omarchy/"
-
-info "Linking Omarchy executables into ~/.local/bin..."
-for exe in "$HOME/.local/share/omarchy/bin/"omarchy*; do
-  [[ -e "$exe" ]] || continue
-  chmod +x "$exe"
-  name=$(basename "$exe")
-  if [[ -e "$HOME/.local/bin/$name" && ! -L "$HOME/.local/bin/$name" ]]; then
-    mkdir -p "$BACKUP_ROOT/.local/bin"
-    cp -a "$HOME/.local/bin/$name" "$BACKUP_ROOT/.local/bin/$name"
+# Skip bundled runtime on native Omarchy systems (/usr/share/omarchy) so we never shadow system updates.
+mkdir -p "$HOME/.local/bin"
+if [[ -d "/usr/share/omarchy" ]]; then
+  info "Native Omarchy installation detected at /usr/share/omarchy — skipping bundled runtime to avoid shadowing system binaries."
+  if [[ -f "$REPO_DIR/runtime/share/omarchy/bin/omarchy-toggle-hdr" ]]; then
+    cp -a "$REPO_DIR/runtime/share/omarchy/bin/omarchy-toggle-hdr" "$HOME/.local/bin/omarchy-toggle-hdr"
+    chmod +x "$HOME/.local/bin/omarchy-toggle-hdr"
   fi
-  ln -sf "$exe" "$HOME/.local/bin/$name"
-done
+else
+  info "Installing Omarchy runtime to ~/.local/share/omarchy..."
+  mkdir -p "$HOME/.local/share/omarchy"
+  rsync -a --delete "$REPO_DIR/runtime/share/omarchy/" "$HOME/.local/share/omarchy/"
+
+  info "Linking Omarchy executables into ~/.local/bin..."
+  for exe in "$HOME/.local/share/omarchy/bin/"omarchy*; do
+    [[ -e "$exe" ]] || continue
+    chmod +x "$exe"
+    name=$(basename "$exe")
+    if [[ -e "$HOME/.local/bin/$name" && ! -L "$HOME/.local/bin/$name" ]]; then
+      mkdir -p "$BACKUP_ROOT/.local/bin"
+      cp -a "$HOME/.local/bin/$name" "$BACKUP_ROOT/.local/bin/$name"
+    fi
+    ln -sf "$exe" "$HOME/.local/bin/$name"
+  done
+fi
 
 # 4. Install user configs
 info "Installing Hyprland Lua configs to ~/.config/hypr..."
@@ -262,10 +272,10 @@ EOF
 import json
 p = "'"$HOME"'/.config/omarchy/shell.json"
 with open(p) as f: d = json.load(f)
-center = d["bar"]["layout"]["center"]
-if not any(x.get("id") == "pacmanbit.prayer-times" for x in center):
-    idx = next((i + 1 for i, x in enumerate(center) if x.get("id") == "omarchy.clock"), len(center))
-    center.insert(idx, {"id": "pacmanbit.prayer-times"})
+layout = d.setdefault("bar", {}).setdefault("layout", {})
+section = layout.setdefault("centerEnd", [])
+if not any(x.get("id") == "pacmanbit.prayer-times" for x in section):
+    section.insert(0, {"id": "pacmanbit.prayer-times"})
 with open(p, "w") as f: json.dump(d, f, indent=2)
 '
       ok "Installed and enabled pacmanbit.prayer-times in bar layout."

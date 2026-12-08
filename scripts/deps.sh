@@ -91,6 +91,7 @@ install_arch() {
     hyprsunset
     hyprpolkitagent
     xdg-desktop-portal-hyprland
+    xdg-terminal-exec
     kitty
     python
     jq
