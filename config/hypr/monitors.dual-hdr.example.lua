@@ -29,18 +29,3 @@ hl.monitor({
     position = "auto",
     scale    = 1,
 })
-
--- Workspace monitor bindings
--- Main screen (DP-1): Workspace 1 as default
-hl.workspace_rule({
-    workspace = "1",
-    monitor   = "DP-1",
-    default   = true,
-})
-
--- Secondary screen (HDMI-A-1): Workspace 2 as default
-hl.workspace_rule({
-    workspace = "2",
-    monitor   = "HDMI-A-1",
-    default   = true,
-})
